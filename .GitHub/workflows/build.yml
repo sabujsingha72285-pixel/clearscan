@@ -1,0 +1,20 @@
+name: Build ClearScan
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o ClearScan.zip
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: |
+          mkdir -p ClearScan/app/src/main/assets/tessdata
+          for l in ben eng; do
+            curl -fL -o ClearScan/app/src/main/assets/tessdata/$l.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/$l.traineddata
+          done
+      - run: gradle -p ClearScan assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: ClearScan-apk, path: ClearScan/app/build/outputs/apk/debug/app-debug.apk }
